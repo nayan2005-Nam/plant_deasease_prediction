@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container history-container">
+    <header>
+        <h1>Scan History & Reviews</h1>
+        <p>Review your past scans and help improve the AI.</p>
+    </header>
+
+    {% if scans %}
+    <div class="history-grid">
+        {% for scan in scans %}
+        <div class="history-card" id="card-{{ scan.id }}">
+            <div class="card-image">
+                <img src="{{ url_for('static', filename='uploads/' + scan.image_path) }}" alt="Plant Scan">
+                <span class="confidence-badge">{{ "%.1f"|format(scan.confidence * 100) }}% Conf.</span>
+            </div>
+            <div class="card-content">
+                <div class="card-header">
+                    <h3>{{ scan.prediction }}</h3>
+                    <span class="date">{{ scan.date.strftime('%b %d, %Y') }}</span>
+                </div>
+
+                {% if scan.feedback_given %}
+                <div class="status-box success">
+                    <i class="fas fa-check-circle"></i> Feedback Submitted
+                    <p class="small-text">Corrected: {{ scan.corrected_label }}</p>
+                    {% if scan.user_comments %}
+                    <p class="small-text">"{{ scan.user_comments }}"</p>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="feedback-section">
+                    <p>Was this prediction correct?</p>
+                    <div class="feedback-buttons">
+                        <button class="btn-yes"
+                            onclick="submitQuickFeedback({{ scan.id }}, '{{ scan.prediction }}')">Yes, Correct</button>
+                        <button class="btn-no" onclick="showCorrectionForm({{ scan.id }})">No, Incorrect</button>
+                    </div>
+
+                    <!-- Correction Form (Hidden initially) -->
+                    <div id="correction-form-{{ scan.id }}" class="correction-form" style="display: none;">
+                        <select id="label-select-{{ scan.id }}" class="form-select">
+                            <option value="" disabled selected>Select Correct Disease</option>
+                            {% for label in labels %}
+                            <option value="{{ label }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <textarea id="comments-{{ scan.id }}" placeholder="Optional comments..." rows="2"
+                            class="form-input"></textarea>
+                        <button class="btn-submit" onclick="submitCorrection({{ scan.id }})">Submit Review</button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-camera-retro fa-3x"></i>
+        <h3>No scans yet</h3>
+        <p>Go to the <a href="{{ url_for('home') }}">Detector</a> to start scanning plants!</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    async function submitQuickFeedback(scanId, label) {
+        if (!confirm("Confirm that '" + label + "' needs no correction?")) return;
+        submitFeedbackAPI(scanId, label, "Confirmed by user");
+    }
+
+    function showCorrectionForm(scanId) {
+        document.getElementById(`correction-form-${scanId}`).style.display = 'block';
+    }
+
+    async function submitCorrection(scanId) {
+        const labelSelect = document.getElementById(`label-select-${scanId}`);
+        const commentsInput = document.getElementById(`comments-${scanId}`);
+
+        const correctLabel = labelSelect.value;
+        const comments = commentsInput.value;
+
+        if (!correctLabel) {
+            alert("Please select the correct disease label.");
+            return;
+        }
+
+        submitFeedbackAPI(scanId, correctLabel, comments);
+    }
+
+    async function submitFeedbackAPI(scanId, label, comments) {
+        try {
+            const response = await fetch('/feedback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    scan_id: scanId,
+                    correct_label: label,
+                    comments: comments
+                })
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                alert("Thank you! Your feedback helps improve the model.");
+                location.reload(); // Reload to update UI
+            } else {
+                alert("Error: " + result.error);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert("Failed to submit feedback.");
+        }
+    }
+</script>
+
+<style>
+    /* Scoped Styles for History */
+    .history-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .history-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        transition: transform 0.2s;
+        border: 1px solid #eee;
+    }
+
+    .history-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .card-image {
+        height: 200px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .card-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .confidence-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+    }
+
+    .card-content {
+        padding: 1.2rem;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        color: #2c3e50;
+    }
+
+    .date {
+        font-size: 0.8rem;
+        color: #7f8c8d;
+        display: block;
+        margin-bottom: 1rem;
+    }
+
+    .feedback-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .btn-yes,
+    .btn-no,
+    .btn-submit {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+        flex: 1;
+    }
+
+    .btn-yes {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .btn-no {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .btn-submit {
+        background: #10b981;
+        color: white;
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    .correction-form {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #eee;
+    }
+
+    .form-select,
+    .form-input {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        font-family: inherit;
+    }
+
+    .status-box.success {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .small-text {
+        font-size: 0.85rem;
+        margin: 5px 0 0;
+        opacity: 0.8;
+    }
+</style>
+{% endblock %}

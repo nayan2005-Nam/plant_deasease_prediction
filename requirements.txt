@@ -1,0 +1,8 @@
+tensorflow
+pillow
+flask
+numpy
+kaggle
+flask-login
+flask-sqlalchemy
+requests

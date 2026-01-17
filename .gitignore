@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git/
+
+# Flux/Data
+dataset/
+instance/
+database.db
+*.sqlite3
+
+# Models (Optional: keep if small, ignore if >100MB)
+# model/
+# *.h5
+# *.tflite
+
+# IDEs
+.vscode/
+.idea/
+
+# Flutter
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages

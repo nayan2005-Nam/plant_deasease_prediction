@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <header>
+        <h1>Plant Shield AI</h1>
+        <p>Advanced Disease Detection & Analysis</p>
+    </header>
+
+    <div class="upload-area" id="drop-zone">
+        <div class="upload-icon">🌿</div>
+        <h3>Drag & Drop or Click to Upload</h3>
+        <p>Supported formats: JPG, PNG, JPEG</p>
+        <input type="file" id="file-input" accept="image/*">
+        <label for="file-input" class="custom-file-upload">Choose Image</label>
+    </div>
+
+    <div id="preview-container">
+        <img id="image-preview" src="" alt="Image Preview">
+    </div>
+
+    <div class="actions" id="action-section">
+        <button class="btn-analyze" id="analyze-btn">Analyze Leaf</button>
+    </div>
+
+    <div id="loading" style="display: none; margin-top: 1.5rem; text-align: center;">
+        <div class="loading-spinner"></div>
+        <p style="margin-top: 0.5rem;">Analyzing... Please wait</p>
+    </div>
+
+    <div id="results">
+        <!-- Results will be injected here via JS -->
+    </div>
+
+    <!-- Hidden Labels for JS -->
+    <script>
+        const ALL_LABELS = {{ labels | tojson }};
+    </script>
+</div>
+{% endblock %}
